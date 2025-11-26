@@ -188,9 +188,15 @@ pub fn build_startup_command(command: Option<&str>) -> Result<Option<String>> {
     // append it to the pane's `PATH` before executing the user's command. This
     // guarantees that agents and other tools are discoverable while allowing
     // version managers (nvm, rbenv, mise, corepack) to take precedence.
+    //
+    // Note: We use double quotes around the path value here because this string
+    // will be embedded inside single quotes in the final command. Double quotes
+    // are literal characters within single quotes, so they won't cause quoting
+    // issues while still properly handling paths with spaces.
     let command_prologue = crate::config::tmux_global_path().map(|tmux_path| {
-        let escaped_path = tmux_path.replace('\'', r#"'\''"#);
-        format!("export PATH=$PATH:'{}'; ", escaped_path)
+        // Escape any double quotes in the path (rare but possible)
+        let escaped_path = tmux_path.replace('"', r#"\""#);
+        format!("export PATH=\"$PATH:{}\" && ", escaped_path)
     });
 
     let inner_command = format!(
